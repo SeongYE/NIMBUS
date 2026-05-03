@@ -1,5 +1,8 @@
 # 🌩️ NIMBUS: A Benchmark for Long-Lead Precipitation Forecasting
 
+NIMBUS is a **multimodal benchmark for long-lead precipitation forecasting**.  
+It integrates **ground-based radar observations**, **geostationary satellite measurements**, and **numerical weather prediction (NWP)** data under a unified spatiotemporal setting.
+
 <p align="center">
   <img src="./assets/mainfigure.png" width="800"><br>
   <em>Overview of the NIMBUS benchmark for multimodal precipitation forecasting.</em>
@@ -7,17 +10,33 @@
 
 ---
 
-## 📦 Dataset Preparation
+## 📦 Dataset Overview
 
-📂 Run all commands inside `./data`
+### Supported Modalities
+
+| Modality | Symbol | Source | Variables / Channels | Resolution | Context |
+|----------|--------|--------|----------------------|------------|---------|
+| Radar | `R` | HSP | Rain rate (1) | 0.5 km | Target |
+| Satellite | `S` | GK2A | IR10.5, WV6.9 (2) | 2 km | ×2 |
+| NWP | `N` | RDAPS | T, RH, U, V @ 500/850 hPa (8) | 12 km | ×2 |
+
+- All modalities are spatially aligned to the same center location and resized to **224 × 224** after preprocessing.
+- Radar values are encoded into an **8-bit representation** using piecewise normalization.
+- NWP inputs are derived from **RDAPS initial fields** and linearly interpolated to hourly resolution.
+
+## 📥 Dataset Preparation
+
+Run all commands inside the `./data` directory.
 
 ### 1. Download
 
 ~~~bash
+cd data
 bash download.sh
 ~~~
 
-or download manually from:  
+Alternatively, you can download the dataset manually from:
+
 👉 https://zenodo.org/records/19879186
 
 ### 2. Extract
@@ -32,63 +51,94 @@ After extraction, your `data/` directory should look like:
 
 ~~~text
 data/
-├── hsp
-├── nwp_500
-├── ...
+├── hsp/
+├── sat/
+├── nwp_500/
+├── nwp_850/
 ├── train_timestamps.npz
+├── test_timestamps.npz
+├── download.sh
+└── extract_tar.sh
 ~~~
 
-📖 For more details, see:  
-`./data/README.md`
-
 ---
+
+
+## 🔄 Task Setting in Dataloader
+
+The dataloader follows the `in10_out60` setting for long-lead precipitation forecasting.  
+Each sample consists of past multimodal inputs and future radar precipitation targets.
+
+### Forecasting Setup
+
+For each sequence, the dataloader loads:
+
+- **Radar input**: 6 frames at 10-minute intervals
+- **Satellite input**: 6 frames at 1-hour intervals
+- **NWP input**: 6 frames at 1-hour intervals
+
+The target is:
+
+- **Radar precipitation output**: 6 frames at 1-hour intervals, up to 6 hours ahead
+
+### Dataset Split
+
+The dataset is split by year:
+
+| Split | Period | Samples |
+|-------|--------|---------|
+| Train / Val | 2021.05 ~ 2024.12 | 7,284 |
+| Test | 2025 | 2,105 |
+
+Total: **9,389 precipitation sequences**
+
+### Timestamp Index Files
+
+Input-output pairs are constructed using timestamp index files:
+
+- `train_timestamps.npz`
+- `test_timestamps.npz`
+
+Each index file contains:
+
+- `input_start_ts`: start time of the input sequence
+- `output_start_ts`: start time of the target sequence
+
+### Loading Notes
+
+- Radar timestamps are in **KST**, while satellite and NWP timestamps are in **UTC**.
+- Radar and NWP inputs are vertically flipped during loading.
+- Only sequences with continuous precipitation are selected.
 
 ## ⚙️ Environment Setup
 
+Install the required packages:
+
 ~~~bash
-pip install tqdm matplotlib torchdiffeq timm scikit-image pandas torchmetrics
+pip install tqdm torchdiffeq timm torchmetrics
 ~~~
 
----
+
 
 ## 🚀 Training
 
 We provide a **3D U-Net-based training framework** supporting:
 
-- 🌐 Multimodal inputs (Radar / Satellite / NWP)
-- 🧩 Fusion strategies  
-  - `add`  
-  - `concat`  
-  - `multi-encoder`
-- 🧠 Model variants  
-  - Dilated Convolution  
-  - Large Kernel Convolution  
-  - MaxViT
-- 🗺️ Flexible spatial context settings (coming soon)
+- 🌐 Multimodal inputs: Radar / Satellite / NWP
+- 🧩 Fusion strategies: `add` / `concat` / `multi-encoder`
+- 🧠 Model variants: `Dilated Convolution` / `Large Kernel Convolution` / `MaxViT`
 
----
 
-### 🏃‍♂️ Run Training
-
-#### ✅ Base model (RSN)
-You can run experiments with different modality combinations: 
-`r`, `rs`, `rn`, and `rsn`, where each letter represents a data source 
-(`r`: Radar, `s`: Satellite, `n`: NWP).
+## 🏃‍♂️ Run Training
 
 ~~~bash
+# base model
 python3 train.py --modality rsn
-~~~
 
-#### ⚡ With MaxViT variant
-
-~~~bash
+# With MaxViT Variant
 python3 train.py --modality rsn --variants maxvit
-~~~
 
-#### 🔀 Multi-encoder fusion
-
-~~~bash
+# With Multi-Encoder Fusion
 python3 train.py --modality rsn --fusion me
 ~~~
 
----
