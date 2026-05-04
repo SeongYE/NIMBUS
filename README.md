@@ -30,14 +30,22 @@ Run all commands inside the `./data` directory.
 
 ### 1. Download
 
-~~~bash
-cd data
-bash download.sh
-~~~
 
-Alternatively, you can download the dataset manually from:
+We recommend downloading the dataset using the Hugging Face Hub CLI.
 
-👉 https://zenodo.org/records/19879186
+```bash
+pip install -U huggingface_hub
+
+hf download nimbus494/NIMBUS
+  --repo-type dataset \
+  --local-dir . \
+  --include "*.tar"
+```
+For faster and more stable downloads, you may optionally log in to Hugging Face before downloading:
+```bash
+hf auth login
+```
+Alternatively, you can download the dataset manually from: https://huggingface.co/datasets/nimbus494/NIMBUS/tree/main
 
 ### 2. Extract
 
@@ -57,7 +65,6 @@ data/
 ├── nwp_850/
 ├── train_timestamps.npz
 ├── test_timestamps.npz
-├── download.sh
 └── extract_tar.sh
 ~~~
 
@@ -124,7 +131,7 @@ pip install tqdm torchdiffeq timm torchmetrics
 
 We provide a **3D U-Net-based training framework** supporting:
 
-- 🌐 Multimodal inputs: Radar / Satellite / NWP
+- 🌐 Multimodal variants: `R` / `RS` / `RN` / `RSN`
 - 🧩 Fusion strategies: `add` / `concat` / `multi-encoder`
 - 🧠 Model variants: `Dilated Convolution` / `Large Kernel Convolution` / `MaxViT`
 
