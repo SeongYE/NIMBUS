@@ -12,8 +12,6 @@ It integrates **ground-based radar observations**, **geostationary satellite mea
 
 ## 📦 Dataset Overview
 
-### Supported Modalities
-
 | Modality | Symbol | Source | Variables / Channels | Resolution | Context |
 |----------|--------|--------|----------------------|------------|---------|
 | Radar | `R` | HSP | Rain rate (1) | 0.5 km | Target |
@@ -22,12 +20,12 @@ It integrates **ground-based radar observations**, **geostationary satellite mea
 
 - All modalities are spatially aligned to the same center location and resized to **224 × 224** after preprocessing.
 - Radar values are encoded into an **8-bit representation** using piecewise normalization.
-- NWP inputs are derived from **RDAPS initial fields** and linearly interpolated to hourly resolution.
+- All raw data were collected from the **Korea Meteorological Administration (KMA) API Hub**: https://apihub.kma.go.kr
 
 ## 📥 Dataset Preparation
 
 Run all commands inside the `./data` directory.
-
+Before running the full pipeline, you can inspect sample data using the provided Jupyter notebook: [`sample_visualization.ipynb`](./data/sample_visualization.ipynb)
 ### 1. Download
 
 
@@ -47,28 +45,20 @@ hf auth login
 ```
 Alternatively, you can download the dataset manually from: https://huggingface.co/datasets/nimbus494/NIMBUS/tree/main
 
-### 2. Extract
-
-~~~bash
-bash extract_tar.sh
-~~~
-
-### 3. Directory Structure
+### 2. Directory Structure
 
 After extraction, your `data/` directory should look like:
 
 ~~~text
 data/
 ├── hsp/
-├── sat/
 ├── nwp_500/
 ├── nwp_850/
+├── sat/
 ├── train_timestamps.npz
-├── test_timestamps.npz
-└── extract_tar.sh
+└── test_timestamps.npz
 ~~~
 
----
 
 
 ## 🔄 Task Setting in Dataloader
@@ -76,7 +66,7 @@ data/
 The dataloader follows the `in10_out60` setting for long-lead precipitation forecasting.  
 Each sample consists of past multimodal inputs and future radar precipitation targets.
 
-### Forecasting Setup
+### 1. Forecasting Setup
 
 For each sequence, the dataloader loads:
 
@@ -86,9 +76,9 @@ For each sequence, the dataloader loads:
 
 The target is:
 
-- **Radar precipitation output**: 6 frames at 1-hour intervals, up to 6 hours ahead
+- **Radar output**: 6 frames at 1-hour intervals, up to 6 hours ahead
 
-### Dataset Split
+### 2. Dataset Split
 
 The dataset is split by year:
 
@@ -99,7 +89,7 @@ The dataset is split by year:
 
 Total: **9,389 precipitation sequences**
 
-### Timestamp Index Files
+### 3. Timestamp Index Files
 
 Input-output pairs are constructed using timestamp index files:
 
@@ -111,7 +101,7 @@ Each index file contains:
 - `input_start_ts`: start time of the input sequence
 - `output_start_ts`: start time of the target sequence
 
-### Loading Notes
+### 4. Loading Notes
 
 - Radar timestamps are in **KST**, while satellite and NWP timestamps are in **UTC**.
 - Radar and NWP inputs are vertically flipped during loading.
