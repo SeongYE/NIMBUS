@@ -219,9 +219,6 @@ def main():
             epoch_path = os.path.join(args.checkpoint_dir, f"{args.exp_name}_epoch_{epoch + 1:03d}_loss_{val_loss:.6f}.pth")
             torch.save(model.state_dict(), epoch_path)
 
-        if epoch + 1 == 50:
-            print("Reached epoch 50. Stopping training early.")
-            break
 
 
 if __name__ == "__main__":

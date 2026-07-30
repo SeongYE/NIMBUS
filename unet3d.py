@@ -357,8 +357,11 @@ class FusionUNet3D(nn.Module):
 
     def forward(self, inputs):
         if self.fusion_type == "concat":
-            x = torch.cat([inputs[m] for m in self.active_modalities], dim=2)
-            return self.body(x)
+            if torch.is_tensor(inputs):
+                x = inputs
+            else:
+                x = torch.cat([inputs[m] for m in self.active_modalities], dim=2)
+            return self.body(x.permute(0, 2, 1, 3, 4).contiguous())
 
         if self.fusion_type == "add":
             projected = [self.projectors[m](inputs[m].permute(0, 2, 1, 3, 4).contiguous()) for m in self.active_modalities]
